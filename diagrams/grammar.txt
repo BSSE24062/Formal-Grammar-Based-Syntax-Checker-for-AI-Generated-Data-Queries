@@ -1,0 +1,155 @@
+GRAMMAR OF THE SQL SYNTAX CHECKER (6 Core Clauses Subset)
+=========================================================
+
+G = (V, Sigma, R, S)
+
+V (non-terminals, 19):
+    Query, SelectList, SelectItem, MoreSelectItems,
+    OptWhere, Condition, AndGroup, SimpleCondition, Operand,
+    OptGroupBy, ColumnChain, MoreCols,
+    OptHaving,
+    OptOrderBy, OrderItem, MoreOrderItems, OptDirection,
+    Op, Value
+
+Sigma (terminals):
+    SELECT  FROM  WHERE  GROUP  BY  HAVING  ORDER  ASC  DESC
+    AND  OR
+    COUNT  SUM  AVG  MIN  MAX
+    ID  NUMBER  STRING
+    *   ,   ;   (   )
+    =   >   <   >=   <=   !=
+
+S (start symbol):
+    Query
+
+
+PRODUCTION RULES (41)
+---------------------
+"(nothing)" means the empty string (epsilon).
+
+    --- 1. CORE QUERY STRUCTURE ---
+    R1        Query           -> SELECT SelectList FROM ID OptWhere OptGroupBy OptHaving OptOrderBy ;
+
+    --- 2. SELECT CLAUSE (Columns or Aggregates) ---
+    R2        SelectList      -> *
+    R3        SelectList      -> SelectItem MoreSelectItems
+
+    R4        MoreSelectItems -> , SelectItem MoreSelectItems
+    R5        MoreSelectItems -> (nothing)
+
+    R6        SelectItem      -> ID
+    R7        SelectItem      -> AggFunc ( AggArg )
+
+    R8        AggFunc         -> COUNT
+    R9        AggFunc         -> SUM
+    R10       AggFunc         -> AVG
+    R11       AggFunc         -> MIN
+    R12       AggFunc         -> MAX
+
+    R13       AggArg          -> *
+    R14       AggArg          -> ID
+
+    --- 3. WHERE CLAUSE ---
+    R15       OptWhere        -> WHERE Condition
+    R16       OptWhere        -> (nothing)
+
+    --- 4. GROUP BY CLAUSE ---
+    R17       OptGroupBy      -> GROUP BY ColumnChain
+    R18       OptGroupBy      -> (nothing)
+
+    R19       ColumnChain     -> ID MoreCols
+    R20       MoreCols        -> , ID MoreCols
+    R21       MoreCols        -> (nothing)
+
+    --- 5. HAVING CLAUSE ---
+    R22       OptHaving       -> HAVING Condition
+    R23       OptHaving       -> (nothing)
+
+    --- 6. ORDER BY CLAUSE ---
+    R24       OptOrderBy      -> ORDER BY OrderItem MoreOrderItems
+    R25       OptOrderBy      -> (nothing)
+
+    R26       OrderItem       -> Operand OptDirection
+    R27       MoreOrderItems  -> , OrderItem MoreOrderItems
+    R28       MoreOrderItems  -> (nothing)
+
+    R29       OptDirection    -> ASC
+    R30       OptDirection    -> DESC
+    R31       OptDirection    -> (nothing)
+
+    --- SHARED CONDITIONS (Used by both WHERE and HAVING) ---
+    R32       Condition       -> AndGroup OR Condition
+    R33       Condition       -> AndGroup
+
+    R34       AndGroup        -> SimpleCondition AND AndGroup
+    R35       AndGroup        -> SimpleCondition
+
+    R36       SimpleCondition -> Operand Op Value
+    R37       SimpleCondition -> ( Condition )
+
+    R38       Operand         -> ID
+    R39       Operand         -> AggFunc ( AggArg )
+
+    --- OPERATORS & VALUES ---
+    R40       Op              -> =  |  >  |  <  |  >=  |  <=  |  !=
+    R41       Value           -> NUMBER  |  STRING
+
+
+WHAT CHANGED AND WHY
+--------------------
+1. Aggregate Support (SelectItem & Operand):
+   Because GROUP BY and HAVING rely on aggregates (e.g., HAVING COUNT(*) > 5 or ORDER BY AVG(cgpa) DESC),
+   both the SELECT list and Conditions now allow `AggFunc ( AggArg )` alongside plain `ID`s.
+   (Note: Rejecting aggregates inside WHERE is a semantic check, not a syntax check, so sharing `Condition` keeps the grammar clean).
+
+2. Two-Word Keywords (GROUP BY & ORDER BY):
+   The tokenizer treats GROUP, BY, and ORDER as separate keyword tokens.
+   The parser simply expects `GROUP` immediately followed by `BY` (R17), and `ORDER` followed by `BY` (R24).
+
+3. Optional Sort Direction (OptDirection):
+   In ORDER BY, `ASC` and `DESC` are optional (R29-R31). If omitted, it defaults cleanly via epsilon.
+
+
+TOKEN TYPES (Updated for Tokenizer)
+-----------------------------------
+Each token is a tuple: (type, value, position). The last token is always EOF.
+
+    Terminal in the grammar                      Token type
+    -----------------------------------------    ---------------------------------------
+    SELECT FROM WHERE GROUP BY HAVING ORDER      the keyword itself, in capital letters
+    ASC DESC AND OR                              the keyword itself, in capital letters
+    COUNT SUM AVG MIN MAX                        AGG_FUNC (or individual keyword tokens)
+    ID                                           ID      (a table or column name)
+    NUMBER                                       NUMBER  (3 or 3.5)
+    STRING                                       STRING  (text in single quotes)
+    = > < >= <= !=                               OP      (all six signs have the same type)
+    * , ; ( )                                    the symbol itself, for example ";"
+    (end of input)                               EOF
+
+
+ONE FUNCTION FOR EACH NEW/UPDATED NON-TERMINAL
+----------------------------------------------
+    Non-terminal      Function                 How it chooses (looks at next token with peek)
+    --------------    ---------------------    -----------------------------------------------------
+    Query             parse_query              R1: calls select, from, where, group_by, having, order_by
+    SelectList        parse_select_list        next is * -> R2, otherwise -> R3
+    SelectItem        parse_select_item        next is AGG_FUNC -> R7, otherwise -> R6
+    MoreSelectItems   parse_more_select_items  next is , -> R4, otherwise -> R5 (do nothing)
+    OptWhere          parse_opt_where          next is WHERE -> R15, otherwise -> R16 (do nothing)
+    OptGroupBy        parse_opt_group_by       next is GROUP -> R17 (expect GROUP, expect BY, ColumnChain), else R18
+    ColumnChain       parse_column_chain       R19: expect ID, then parse_more_cols
+    MoreCols          parse_more_cols          next is , -> R20, otherwise -> R21 (do nothing)
+    OptHaving         parse_opt_having         next is HAVING -> R22, otherwise -> R23 (do nothing)
+    OptOrderBy        parse_opt_order_by       next is ORDER -> R24 (expect ORDER, expect BY, OrderItem...), else R25
+    OrderItem         parse_order_item         R26: parse_operand, then parse_opt_direction
+    MoreOrderItems    parse_more_order_items   next is , -> R27, otherwise -> R28 (do nothing)
+    OptDirection      parse_opt_direction      next is ASC -> R29, DESC -> R30, otherwise -> R31 (do nothing)
+    Operand           parse_operand            next is AGG_FUNC -> R39, otherwise -> R38
+
+
+EXAMPLE DERIVATION (All 6 Clauses):
+SELECT dept, COUNT(*) FROM students WHERE cgpa >= 3.0 GROUP BY dept HAVING COUNT(*) > 10 ORDER BY dept ASC;
+----------------------------------------------------------------------------------------------------------
+    Query
+    => SELECT SelectList FROM ID OptWhere OptGroupBy OptHaving OptOrderBy ;
+    => SELECT ID , COUNT ( * ) FROM ID WHERE ID >= NUMBER GROUP BY ID HAVING COUNT ( * ) > NUMBER ORDER BY ID ASC ;
