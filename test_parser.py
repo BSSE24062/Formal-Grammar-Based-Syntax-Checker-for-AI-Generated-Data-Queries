@@ -11,8 +11,8 @@ Test a single custom SQL query from the terminal:
 import re
 import sys
 
-# Import the parser and custom error class from query_parser.py
-from query_parser import QueryParser, QuerySyntaxError
+# Import the parser and custom error class from src/query_parser.py
+from src.query_parser import QueryParser, QuerySyntaxError
 
 
 # ---------------------------------------------------------------------------
@@ -113,9 +113,16 @@ TEST_CASES = [
     ("SELECT * FROM users; extra", "INVALID"),                     # leftover text after ';'
     ("SELECT name FROM students WHERE age > ;", "INVALID"),        # missing value after '>'
 
-    # --- NOT IMPLEMENTED YET (HAVING and ORDER BY are still TODO) ---
-    ("SELECT dept, COUNT(*) FROM students GROUP BY dept HAVING COUNT(*) > 10;", "TODO"),
-    ("SELECT name FROM students ORDER BY age DESC;", "TODO"),
+    # --- VALID QUERIES (HAVING and ORDER BY now implemented!) ---
+    ("SELECT dept, COUNT(*) FROM students GROUP BY dept HAVING COUNT(*) > 10;", "VALID"),
+    ("SELECT dept, COUNT(*) FROM students WHERE cgpa >= 3.0 GROUP BY dept HAVING NOT COUNT(*) < 5 AND AVG(cgpa) >= 3.2 ORDER BY dept ASC, COUNT(*) DESC;", "VALID"),
+    ("SELECT name FROM students ORDER BY age DESC;", "VALID"),
+    ("SELECT name, AVG(score) FROM grades WHERE (term = 'fall' AND year >= 2024) OR status <> 'dropped' GROUP BY name ORDER BY AVG(score) DESC;", "VALID"),
+
+    # --- INVALID QUERIES IN HAVING / ORDER BY ---
+    ("SELECT dept, COUNT(*) FROM students GROUP BY dept HAVING ;", "INVALID"),       # missing condition
+    ("SELECT name FROM students ORDER BY 123;", "INVALID"),                          # NUMBER not allowed in ORDER BY
+    ("SELECT name FROM students ORDER BY age ASCENDING;", "INVALID"),                # invalid direction keyword
 ]
 
 
