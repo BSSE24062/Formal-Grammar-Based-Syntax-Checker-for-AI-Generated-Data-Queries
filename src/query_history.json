@@ -1,0 +1,418 @@
+[
+  {
+    "id": 1,
+    "timestamp": "2026-12-06T15:02:54+05:00",
+    "source": "gemini_nl_unconstrained",
+    "prompt": "select all the customers from customers table",
+    "sql": "SELECT * FROM customers",
+    "status": "Rejected",
+    "reason": "Expected ';', got 'EOF' ('') at position 23",
+    "token_count": 5,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "*",
+        "value": "*",
+        "position": 7
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 9
+      },
+      {
+        "type": "ID",
+        "value": "customers",
+        "position": 14
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 23
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "timestamp": "2026-12-06T15:04:14+05:00",
+    "source": "gemini_batch_mixed",
+    "prompt": "Valid basic select with where and order by",
+    "sql": "SELECT name, age FROM users WHERE age >= 18 ORDER BY age DESC;",
+    "status": "Accepted",
+    "reason": "Valid SQL syntax.",
+    "token_count": 16,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "ID",
+        "value": "name",
+        "position": 7
+      },
+      {
+        "type": ",",
+        "value": ",",
+        "position": 11
+      },
+      {
+        "type": "ID",
+        "value": "age",
+        "position": 13
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 17
+      },
+      {
+        "type": "ID",
+        "value": "users",
+        "position": 22
+      },
+      {
+        "type": "WHERE",
+        "value": "WHERE",
+        "position": 28
+      },
+      {
+        "type": "ID",
+        "value": "age",
+        "position": 34
+      },
+      {
+        "type": "OP",
+        "value": ">=",
+        "position": 38
+      },
+      {
+        "type": "NUMBER",
+        "value": "18",
+        "position": 41
+      },
+      {
+        "type": "ORDER",
+        "value": "ORDER",
+        "position": 44
+      },
+      {
+        "type": "BY",
+        "value": "BY",
+        "position": 50
+      },
+      {
+        "type": "ID",
+        "value": "age",
+        "position": 53
+      },
+      {
+        "type": "DESC",
+        "value": "DESC",
+        "position": 57
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 61
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 62
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "timestamp": "2026-12-06T15:04:14+05:00",
+    "source": "gemini_batch_mixed",
+    "prompt": "Valid aggregate select with group by and having",
+    "sql": "SELECT department, COUNT(id) FROM employees GROUP BY department HAVING COUNT(id) > 5;",
+    "status": "Accepted",
+    "reason": "Valid SQL syntax.",
+    "token_count": 21,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "ID",
+        "value": "department",
+        "position": 7
+      },
+      {
+        "type": ",",
+        "value": ",",
+        "position": 17
+      },
+      {
+        "type": "COUNT",
+        "value": "COUNT",
+        "position": 19
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 24
+      },
+      {
+        "type": "ID",
+        "value": "id",
+        "position": 25
+      },
+      {
+        "type": ")",
+        "value": ")",
+        "position": 27
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 29
+      },
+      {
+        "type": "ID",
+        "value": "employees",
+        "position": 34
+      },
+      {
+        "type": "GROUP",
+        "value": "GROUP",
+        "position": 44
+      },
+      {
+        "type": "BY",
+        "value": "BY",
+        "position": 50
+      },
+      {
+        "type": "ID",
+        "value": "department",
+        "position": 53
+      },
+      {
+        "type": "HAVING",
+        "value": "HAVING",
+        "position": 64
+      },
+      {
+        "type": "COUNT",
+        "value": "COUNT",
+        "position": 71
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 76
+      },
+      {
+        "type": "ID",
+        "value": "id",
+        "position": 77
+      },
+      {
+        "type": ")",
+        "value": ")",
+        "position": 79
+      },
+      {
+        "type": "OP",
+        "value": ">",
+        "position": 81
+      },
+      {
+        "type": "NUMBER",
+        "value": "5",
+        "position": 83
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 84
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 85
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "timestamp": "2026-12-06T15:04:14+05:00",
+    "source": "gemini_batch_mixed",
+    "prompt": "Invalid query using table dot notation",
+    "sql": "SELECT users.name FROM users;",
+    "status": "Rejected",
+    "reason": "Unexpected character '.' at position 12",
+    "token_count": 0,
+    "tokens": []
+  },
+  {
+    "id": 5,
+    "timestamp": "2026-12-06T15:04:14+05:00",
+    "source": "gemini_batch_mixed",
+    "prompt": "Invalid query with aggregate function inside the WHERE clause",
+    "sql": "SELECT name FROM employees WHERE COUNT(salary) > 50000;",
+    "status": "Rejected",
+    "reason": "Expected a value (NUMBER, STRING, TRUE, or FALSE), got 'COUNT' ('COUNT') at position 33",
+    "token_count": 13,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "ID",
+        "value": "name",
+        "position": 7
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 12
+      },
+      {
+        "type": "ID",
+        "value": "employees",
+        "position": 17
+      },
+      {
+        "type": "WHERE",
+        "value": "WHERE",
+        "position": 27
+      },
+      {
+        "type": "COUNT",
+        "value": "COUNT",
+        "position": 33
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 38
+      },
+      {
+        "type": "ID",
+        "value": "salary",
+        "position": 39
+      },
+      {
+        "type": ")",
+        "value": ")",
+        "position": 45
+      },
+      {
+        "type": "OP",
+        "value": ">",
+        "position": 47
+      },
+      {
+        "type": "NUMBER",
+        "value": "50000",
+        "position": 49
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 54
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 55
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "timestamp": "2026-12-06T15:04:14+05:00",
+    "source": "gemini_batch_mixed",
+    "prompt": "Invalid query using a JOIN clause",
+    "sql": "SELECT name, department_name FROM employees JOIN departments ON department_id = id;",
+    "status": "Rejected",
+    "reason": "Expected ';', got 'ID' ('JOIN') at position 44",
+    "token_count": 14,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "ID",
+        "value": "name",
+        "position": 7
+      },
+      {
+        "type": ",",
+        "value": ",",
+        "position": 11
+      },
+      {
+        "type": "ID",
+        "value": "department_name",
+        "position": 13
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 29
+      },
+      {
+        "type": "ID",
+        "value": "employees",
+        "position": 34
+      },
+      {
+        "type": "ID",
+        "value": "JOIN",
+        "position": 44
+      },
+      {
+        "type": "ID",
+        "value": "departments",
+        "position": 49
+      },
+      {
+        "type": "ID",
+        "value": "ON",
+        "position": 61
+      },
+      {
+        "type": "ID",
+        "value": "department_id",
+        "position": 64
+      },
+      {
+        "type": "OP",
+        "value": "=",
+        "position": 78
+      },
+      {
+        "type": "ID",
+        "value": "id",
+        "position": 80
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 82
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 83
+      }
+    ]
+  }
+]
