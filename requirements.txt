@@ -1,0 +1,7 @@
+# This project uses only the Python standard library (Python 3.8+).
+# No external third-party packages are required.
+#
+# Standard library modules used:
+# - enum, os, sys, argparse, getpass
+# - json, re, datetime, urllib.request, urllib.error
+# - unittest
