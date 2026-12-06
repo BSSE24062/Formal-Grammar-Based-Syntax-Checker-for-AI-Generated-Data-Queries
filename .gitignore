@@ -1,0 +1,17 @@
+# Environment variables and secrets
+.env
+src/.env
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local runtime query logs
+src/query_history.json
+
+# IDE / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
