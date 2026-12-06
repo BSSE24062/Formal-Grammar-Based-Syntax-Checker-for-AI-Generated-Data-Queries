@@ -283,6 +283,72 @@ class TestLLMClientAndHistory(unittest.TestCase):
             with self.assertRaises(GeminiClientError):
                 client.generate_sql_from_prompt("all users")
 
+    def test_06_gemini_503_and_timeout_fallback_without_crash(self):
+        client = GeminiClient(api_key="test-key", model="gemini-flash-lite-latest")
+        http_503 = urllib.error.HTTPError(
+            "https://example.com", 503, "Service Unavailable", {}, io.BytesIO(b'{"error":{"message":"high demand"}}')
+        )
+        ok_payload = {
+            "candidates": [{"content": {"parts": [{"text": "SELECT * FROM customers;"}]}}]
+        }
+        with patch(
+            "urllib.request.urlopen",
+            side_effect=[http_503, TimeoutError("The read operation timed out"), _FakeHTTPResponse(ok_payload)],
+        ):
+            sql = client.generate_sql_from_prompt("all customers")
+        self.assertEqual(sql, "SELECT * FROM customers;")
+
+        # When all attempts time out and discovery yields nothing, raise GeminiClientError cleanly
+        client_fail = GeminiClient(api_key="test-key", model="gemini-flash-lite-latest")
+        with patch("urllib.request.urlopen", side_effect=TimeoutError("The read operation timed out")):
+            with self.assertRaises(GeminiClientError):
+                client_fail.generate_sql_from_prompt("all customers")
+
+    def test_07_gemini_live_model_discovery_fallback(self):
+        client = GeminiClient(api_key="test-key", model="custom-missing")
+        http_404 = urllib.error.HTTPError(
+            "https://example.com", 404, "Not Found", {}, io.BytesIO(b'{"error":{"message":"missing"}}')
+        )
+        models_list_payload = {
+            "models": [
+                {"name": "models/gemini-embedding-001", "supportedGenerationMethods": ["embedContent"]},
+                {"name": "models/gemini-3.8-flash-live-custom", "supportedGenerationMethods": ["generateContent"]},
+            ]
+        }
+        ok_payload = {
+            "candidates": [{"content": {"parts": [{"text": "SELECT id FROM users;"}]}}]
+        }
+        # 7 static candidates (custom-missing + 6 FALLBACK_MODELS) all 404 -> discover models -> succeed
+        side_effects = [http_404] * 7 + [_FakeHTTPResponse(models_list_payload), _FakeHTTPResponse(ok_payload)]
+        with patch("urllib.request.urlopen", side_effect=side_effects):
+            sql = client.generate_sql_from_prompt("get user ids")
+        self.assertEqual(sql, "SELECT id FROM users;")
+        self.assertEqual(client.model, "gemini-3.8-flash-live-custom")
+
+    def test_08_ssl_certificate_fallback_and_clear_error(self):
+        import ssl
+
+        client = GeminiClient(api_key="test-key", model="gemini-flash-lite-latest")
+        cert_err = urllib.error.URLError(
+            ssl.SSLCertVerificationError("[SSL: CERTIFICATE_VERIFY_FAILED] unable to get local issuer certificate")
+        )
+        ok_payload = {
+            "candidates": [{"content": {"parts": [{"text": "SELECT * FROM students;"}]}}]
+        }
+        fake_contexts = [("default", object()), ("windows_store", object())]
+        with patch("src.llm_client._build_ssl_contexts", return_value=fake_contexts):
+            with patch("urllib.request.urlopen", side_effect=[cert_err, _FakeHTTPResponse(ok_payload)]):
+                sql = client.generate_sql_from_prompt("all students")
+        self.assertEqual(sql, "SELECT * FROM students;")
+        self.assertIs(client._ssl_context, fake_contexts[1][1])
+
+        client_fail = GeminiClient(api_key="test-key", model="gemini-flash-lite-latest")
+        with patch("src.llm_client._build_ssl_contexts", return_value=fake_contexts):
+            with patch("urllib.request.urlopen", side_effect=[cert_err, cert_err]):
+                with self.assertRaises(GeminiClientError) as ctx:
+                    client_fail.generate_sql_from_prompt("all students")
+        self.assertIn("SSL certificate verification failed", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

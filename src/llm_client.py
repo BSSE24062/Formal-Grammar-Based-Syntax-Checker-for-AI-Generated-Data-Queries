@@ -11,6 +11,7 @@ import json
 import os
 import re
 import socket
+import ssl
 import urllib.error
 import urllib.request
 
@@ -40,6 +41,20 @@ EXCLUDED_MODEL_KEYWORDS = (
     "robotics",
     "computer-use",
     "deep-research",
+)
+
+UNIX_CA_BUNDLE_PATHS = (
+    "/etc/ssl/certs/ca-certificates.crt",
+    "/etc/ssl/cert.pem",
+    "/etc/pki/tls/certs/ca-bundle.crt",
+    "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem",
+    "/usr/ssl/certs/ca-bundle.crt",
+    "/mingw64/etc/ssl/certs/ca-bundle.crt",
+    "/ucrt64/etc/ssl/certs/ca-bundle.crt",
+    "/mingw64/ssl/certs/ca-bundle.crt",
+    "/ucrt64/ssl/certs/ca-bundle.crt",
+    "/usr/local/etc/openssl@3/cert.pem",
+    "/usr/local/etc/openssl/cert.pem",
 )
 
 SQL_GRAMMAR_BRIEF = """
@@ -179,6 +194,56 @@ def _score_discovered_model(model_name):
     return (6, lower)
 
 
+def _is_cert_verify_error(exc):
+    """Return True when an exception indicates TLS certificate verification failure."""
+    if isinstance(exc, ssl.SSLCertVerificationError):
+        return True
+    reason = getattr(exc, "reason", None)
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        return True
+    return "CERTIFICATE_VERIFY_FAILED" in str(exc)
+
+
+def _build_windows_store_context():
+    """Build an SSLContext populated from Windows ROOT and CA certificate stores."""
+    if not hasattr(ssl, "enum_certificates"):
+        return None
+    pem_blocks = []
+    for store_name in ("ROOT", "CA"):
+        try:
+            for cert_bytes, encoding, _trust in ssl.enum_certificates(store_name):
+                if encoding == "x509_asn":
+                    pem_blocks.append(ssl.DER_cert_to_PEM_cert(cert_bytes))
+        except OSError:
+            continue
+    if not pem_blocks:
+        return None
+    ctx = ssl.create_default_context()
+    ctx.load_verify_locations(cadata="\n".join(pem_blocks))
+    return ctx
+
+
+def _build_ssl_contexts():
+    """Yield verified SSLContext candidates across default, certifi, Windows, and Unix CA stores."""
+    yield ("default", ssl.create_default_context())
+
+    try:
+        import certifi  # optional package if installed
+        ca_path = certifi.where()
+        if ca_path and os.path.isfile(ca_path):
+            yield ("certifi", ssl.create_default_context(cafile=ca_path))
+    except ImportError:
+        pass
+
+    win_ctx = _build_windows_store_context()
+    if win_ctx is not None:
+        yield ("windows_store", win_ctx)
+
+    for ca_path in UNIX_CA_BUNDLE_PATHS:
+        if os.path.isfile(ca_path):
+            yield (ca_path, ssl.create_default_context(cafile=ca_path))
+
+
 class GeminiClient:
     """Lightweight Gemini REST client for SQL generation."""
 
@@ -187,11 +252,16 @@ class GeminiClient:
         self.model = model or DEFAULT_MODEL
         self.timeout = timeout
         self._discovered_models = None
+        self._ssl_context = None
 
     def _ensure_key(self):
         if not self.api_key:
             self.api_key = resolve_api_key(prompt_if_missing=True)
         return self.api_key
+
+    def _open_with_ssl_context(self, req, ssl_ctx):
+        with urllib.request.urlopen(req, timeout=self.timeout, context=ssl_ctx) as resp:
+            return json.loads(resp.read().decode("utf-8"))
 
     def _request_json(self, url, payload=None):
         api_key = self._ensure_key()
@@ -206,29 +276,49 @@ class GeminiClient:
             headers=headers,
             method="POST" if payload is not None else "GET",
         )
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                return json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            err_body = exc.read().decode("utf-8", errors="replace")
+
+        contexts = [("cached", self._ssl_context)] if self._ssl_context is not None else list(_build_ssl_contexts())
+        last_cert_error = None
+
+        for _label, ssl_ctx in contexts:
             try:
-                err_json = json.loads(err_body)
-                msg = err_json.get("error", {}).get("message", err_body)
-            except json.JSONDecodeError:
-                msg = err_body
-            raise GeminiClientError(f"HTTP {exc.code}: {msg}") from exc
-        except (TimeoutError, socket.timeout) as exc:
-            raise GeminiClientError(
-                f"Request timed out after {self.timeout}s."
-            ) from exc
-        except urllib.error.URLError as exc:
-            raise GeminiClientError(
-                f"Network error contacting Gemini API: {exc.reason}"
-            ) from exc
-        except (http.client.HTTPException, OSError, json.JSONDecodeError) as exc:
-            raise GeminiClientError(
-                f"Connection error contacting Gemini API: {exc}"
-            ) from exc
+                result = self._open_with_ssl_context(req, ssl_ctx)
+                self._ssl_context = ssl_ctx
+                return result
+            except urllib.error.HTTPError as exc:
+                self._ssl_context = ssl_ctx
+                err_body = exc.read().decode("utf-8", errors="replace")
+                try:
+                    err_json = json.loads(err_body)
+                    msg = err_json.get("error", {}).get("message", err_body)
+                except json.JSONDecodeError:
+                    msg = err_body
+                raise GeminiClientError(f"HTTP {exc.code}: {msg}") from exc
+            except (TimeoutError, socket.timeout) as exc:
+                raise GeminiClientError(
+                    f"Request timed out after {self.timeout}s."
+                ) from exc
+            except urllib.error.URLError as exc:
+                if _is_cert_verify_error(exc):
+                    last_cert_error = exc
+                    continue
+                raise GeminiClientError(
+                    f"Network error contacting Gemini API: {exc.reason}"
+                ) from exc
+            except (http.client.HTTPException, OSError, json.JSONDecodeError) as exc:
+                if _is_cert_verify_error(exc):
+                    last_cert_error = exc
+                    continue
+                raise GeminiClientError(
+                    f"Connection error contacting Gemini API: {exc}"
+                ) from exc
+
+        raise GeminiClientError(
+            "SSL certificate verification failed contacting Gemini API "
+            f"({last_cert_error}). Fix by running 'pip install certifi' "
+            "(on MSYS2 run 'pacman -S ca-certificates'; on macOS run Python's "
+            "'Install Certificates.command'; on Linux/WSL run 'sudo apt install -y ca-certificates')."
+        )
 
     def _post_generate(self, model_name, payload):
         url = f"{API_BASE_URL}/{model_name}:generateContent"
