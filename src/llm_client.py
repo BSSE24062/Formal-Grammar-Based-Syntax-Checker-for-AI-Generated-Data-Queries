@@ -6,18 +6,41 @@ file, with an interactive prompt fallback if not configured.
 """
 
 from getpass import getpass
+import http.client
 import json
 import os
 import re
+import socket
 import urllib.error
 import urllib.request
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_DIR = os.path.dirname(os.path.abspath(__file__))
 
-DEFAULT_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-FALLBACK_MODELS = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest")
+DEFAULT_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-lite-latest")
+FALLBACK_MODELS = (
+    "gemini-flash-lite-latest",
+    "gemini-flash-latest",
+    "gemini-3.8-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash",
+)
 API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+
+RETRYABLE_HTTP_CODES = ("HTTP 404", "HTTP 429", "HTTP 500", "HTTP 502", "HTTP 503", "HTTP 504")
+EXCLUDED_MODEL_KEYWORDS = (
+    "embedding",
+    "aqa",
+    "imagen",
+    "veo",
+    "tts",
+    "audio",
+    "image",
+    "robotics",
+    "computer-use",
+    "deep-research",
+)
 
 SQL_GRAMMAR_BRIEF = """
 Supported SQL SELECT subset grammar:
@@ -128,31 +151,60 @@ def _extract_candidate_text(response_payload):
     return combined
 
 
+def _is_retryable_error(exc):
+    """Return True if an error justifies trying another Gemini model."""
+    msg = str(exc)
+    if any(code in msg for code in RETRYABLE_HTTP_CODES):
+        return True
+    if "timed out" in msg.lower() or "connection error" in msg.lower():
+        return True
+    return False
+
+
+def _score_discovered_model(model_name):
+    """Sort key prioritizing fast, high-availability Flash/Lite Gemini text models."""
+    lower = model_name.lower()
+    if "flash-lite-latest" in lower:
+        return (0, lower)
+    if "flash-latest" in lower:
+        return (1, lower)
+    if "flash-lite" in lower:
+        return (2, lower)
+    if "flash" in lower and "preview" not in lower:
+        return (3, lower)
+    if "flash" in lower:
+        return (4, lower)
+    if "pro" in lower and "preview" not in lower:
+        return (5, lower)
+    return (6, lower)
+
+
 class GeminiClient:
     """Lightweight Gemini REST client for SQL generation."""
 
-    def __init__(self, api_key=None, model=None, timeout=30):
+    def __init__(self, api_key=None, model=None, timeout=60):
         self.api_key = api_key
         self.model = model or DEFAULT_MODEL
         self.timeout = timeout
+        self._discovered_models = None
 
     def _ensure_key(self):
         if not self.api_key:
             self.api_key = resolve_api_key(prompt_if_missing=True)
         return self.api_key
 
-    def _post_generate(self, model_name, payload):
+    def _request_json(self, url, payload=None):
         api_key = self._ensure_key()
-        url = f"{API_BASE_URL}/{model_name}:generateContent"
-        body = json.dumps(payload).encode("utf-8")
+        data = json.dumps(payload).encode("utf-8") if payload is not None else None
+        headers = {"x-goog-api-key": api_key}
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+
         req = urllib.request.Request(
             url,
-            data=body,
-            headers={
-                "Content-Type": "application/json",
-                "x-goog-api-key": api_key,
-            },
-            method="POST",
+            data=data,
+            headers=headers,
+            method="POST" if payload is not None else "GET",
         )
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
@@ -164,15 +216,64 @@ class GeminiClient:
                 msg = err_json.get("error", {}).get("message", err_body)
             except json.JSONDecodeError:
                 msg = err_body
-            raise GeminiClientError(f"HTTP {exc.code} ({model_name}): {msg}") from exc
+            raise GeminiClientError(f"HTTP {exc.code}: {msg}") from exc
+        except (TimeoutError, socket.timeout) as exc:
+            raise GeminiClientError(
+                f"Request timed out after {self.timeout}s."
+            ) from exc
         except urllib.error.URLError as exc:
-            raise GeminiClientError(f"Network error contacting Gemini API: {exc.reason}") from exc
+            raise GeminiClientError(
+                f"Network error contacting Gemini API: {exc.reason}"
+            ) from exc
+        except (http.client.HTTPException, OSError, json.JSONDecodeError) as exc:
+            raise GeminiClientError(
+                f"Connection error contacting Gemini API: {exc}"
+            ) from exc
+
+    def _post_generate(self, model_name, payload):
+        url = f"{API_BASE_URL}/{model_name}:generateContent"
+        try:
+            return self._request_json(url, payload=payload)
+        except GeminiClientError as exc:
+            raise GeminiClientError(f"[{model_name}] {exc}") from exc
+
+    def discover_available_models(self):
+        """Query Gemini API /v1beta/models to find live generateContent text models."""
+        if self._discovered_models is not None:
+            return self._discovered_models
+
+        try:
+            data = self._request_json(API_BASE_URL, payload=None)
+        except GeminiClientError:
+            self._discovered_models = []
+            return []
+
+        found = []
+        for entry in data.get("models") or []:
+            if not isinstance(entry, dict):
+                continue
+            methods = entry.get("supportedGenerationMethods") or []
+            if "generateContent" not in methods:
+                continue
+            raw_name = str(entry.get("name", ""))
+            short_name = raw_name.split("/", 1)[-1]
+            lower = short_name.lower()
+            if not lower.startswith("gemini"):
+                continue
+            if any(bad in lower for bad in EXCLUDED_MODEL_KEYWORDS):
+                continue
+            found.append(short_name)
+
+        found.sort(key=_score_discovered_model)
+        self._discovered_models = found
+        return found
 
     def _generate_with_fallback(self, payload):
         tried = []
-        models_to_try = [self.model] + [m for m in FALLBACK_MODELS if m != self.model]
+        static_candidates = [self.model] + [m for m in FALLBACK_MODELS if m != self.model]
         last_error = None
-        for model_name in models_to_try:
+
+        for model_name in static_candidates:
             tried.append(model_name)
             try:
                 response = self._post_generate(model_name, payload)
@@ -180,11 +281,27 @@ class GeminiClient:
                 return _extract_candidate_text(response)
             except GeminiClientError as exc:
                 last_error = exc
-                # Retry on 404 model-not-found; fail fast on auth/network errors.
-                if "HTTP 404" not in str(exc):
+                if not _is_retryable_error(exc):
                     raise
+
+        # If static defaults were unavailable/overloaded/timed out, query live models.
+        for model_name in self.discover_available_models():
+            if model_name in tried:
+                continue
+            if len(tried) >= 8:
+                break
+            tried.append(model_name)
+            try:
+                response = self._post_generate(model_name, payload)
+                self.model = model_name
+                return _extract_candidate_text(response)
+            except GeminiClientError as exc:
+                last_error = exc
+                if not _is_retryable_error(exc):
+                    raise
+
         raise GeminiClientError(
-            f"All Gemini models failed ({', '.join(tried)}): {last_error}"
+            f"All tried Gemini models failed ({', '.join(tried)}): {last_error}"
         )
 
     def generate_sql_from_prompt(self, user_request, strict_grammar=True):
