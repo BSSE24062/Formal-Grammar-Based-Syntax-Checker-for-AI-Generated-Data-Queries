@@ -24,6 +24,7 @@ Formal-Grammar-Based-Syntax-Checker-for-AI-Generated-Data-Queries/
 ├── requirements.txt
 ├── .gitignore
 ├── .env                        # Local only (not committed; holds GEMINI_API_KEY)
+├── run_tests.py                # Clean grouped test runner for all 52 unit tests
 ├── test_parser.py              # Standalone parser test runner
 ├── test_tokenizer.py           # Standalone DFA tokenizer & pipeline test runner
 ├── src/
@@ -87,7 +88,13 @@ python src/main.py --sql "SELECT name FROM students WHERE age >= 18;" --tokens
 
 ## How to Run the Tests
 
-Run the full `unittest` suite (52 tests covering valid queries, invalid queries, edge cases, DFA tokenizer, history logger, and mocked Gemini client):
+Run the clean grouped test runner (52 tests covering valid queries, invalid queries, edge cases, DFA tokenizer, history logger, and mocked Gemini client):
+```bash
+python run_tests.py      # Grouped summary (10/10, 9/9, etc.)
+python run_tests.py -v   # Detailed per-test pass/fail list
+```
+
+Or run Python's built-in `unittest` discovery directly:
 ```bash
 python -m unittest discover tests -v
 ```
