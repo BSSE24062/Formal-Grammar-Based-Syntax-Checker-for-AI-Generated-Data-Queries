@@ -414,5 +414,1225 @@
         "position": 83
       }
     ]
+  },
+  {
+    "id": 7,
+    "timestamp": "2026-12-06T16:07:23+05:00",
+    "source": "gemini_batch_invalid",
+    "prompt": "Missing semicolon at the end",
+    "sql": "SELECT col1 FROM table1",
+    "status": "Rejected",
+    "reason": "Expected ';', got 'EOF' ('') at position 23",
+    "token_count": 5,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "ID",
+        "value": "col1",
+        "position": 7
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 12
+      },
+      {
+        "type": "ID",
+        "value": "table1",
+        "position": 17
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 23
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "timestamp": "2026-12-06T16:07:23+05:00",
+    "source": "gemini_batch_invalid",
+    "prompt": "Using SUM(*) which is invalid",
+    "sql": "SELECT SUM(*) FROM table1;",
+    "status": "Rejected",
+    "reason": "Expected 'ID', got '*' ('*') at position 11",
+    "token_count": 9,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "SUM",
+        "value": "SUM",
+        "position": 7
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 10
+      },
+      {
+        "type": "*",
+        "value": "*",
+        "position": 11
+      },
+      {
+        "type": ")",
+        "value": ")",
+        "position": 12
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 14
+      },
+      {
+        "type": "ID",
+        "value": "table1",
+        "position": 19
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 25
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 26
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "timestamp": "2026-12-06T16:07:23+05:00",
+    "source": "gemini_batch_invalid",
+    "prompt": "Using an aggregate function in the WHERE clause",
+    "sql": "SELECT col1 FROM table1 WHERE COUNT(col2) > 1;",
+    "status": "Rejected",
+    "reason": "Expected a value (NUMBER, STRING, TRUE, or FALSE), got 'COUNT' ('COUNT') at position 30",
+    "token_count": 13,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "ID",
+        "value": "col1",
+        "position": 7
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 12
+      },
+      {
+        "type": "ID",
+        "value": "table1",
+        "position": 17
+      },
+      {
+        "type": "WHERE",
+        "value": "WHERE",
+        "position": 24
+      },
+      {
+        "type": "COUNT",
+        "value": "COUNT",
+        "position": 30
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 35
+      },
+      {
+        "type": "ID",
+        "value": "col2",
+        "position": 36
+      },
+      {
+        "type": ")",
+        "value": ")",
+        "position": 40
+      },
+      {
+        "type": "OP",
+        "value": ">",
+        "position": 42
+      },
+      {
+        "type": "NUMBER",
+        "value": "1",
+        "position": 44
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 45
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 46
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "timestamp": "2026-12-06T16:07:23+05:00",
+    "source": "gemini_batch_invalid",
+    "prompt": "Using an unsupported JOIN clause",
+    "sql": "SELECT col1 FROM table1 JOIN table2 ON table1.id = table2.id;",
+    "status": "Rejected",
+    "reason": "Unexpected character '.' at position 45",
+    "token_count": 0,
+    "tokens": []
+  },
+  {
+    "id": 11,
+    "timestamp": "2026-12-06T16:07:23+05:00",
+    "source": "gemini_batch_invalid",
+    "prompt": "Using an INSERT statement instead of SELECT",
+    "sql": "INSERT INTO table1 VALUES (1, 'test');",
+    "status": "Rejected",
+    "reason": "Expected 'SELECT', got 'ID' ('INSERT') at position 0",
+    "token_count": 11,
+    "tokens": [
+      {
+        "type": "ID",
+        "value": "INSERT",
+        "position": 0
+      },
+      {
+        "type": "ID",
+        "value": "INTO",
+        "position": 7
+      },
+      {
+        "type": "ID",
+        "value": "table1",
+        "position": 12
+      },
+      {
+        "type": "ID",
+        "value": "VALUES",
+        "position": 19
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 26
+      },
+      {
+        "type": "NUMBER",
+        "value": "1",
+        "position": 27
+      },
+      {
+        "type": ",",
+        "value": ",",
+        "position": 28
+      },
+      {
+        "type": "STRING",
+        "value": "'test'",
+        "position": 30
+      },
+      {
+        "type": ")",
+        "value": ")",
+        "position": 36
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 37
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 38
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "timestamp": "2026-12-06T16:07:23+05:00",
+    "source": "gemini_batch_invalid",
+    "prompt": "Missing BY keyword after GROUP",
+    "sql": "SELECT col1 FROM table1 GROUP col1;",
+    "status": "Rejected",
+    "reason": "Expected 'BY', got 'ID' ('col1') at position 30",
+    "token_count": 8,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "ID",
+        "value": "col1",
+        "position": 7
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 12
+      },
+      {
+        "type": "ID",
+        "value": "table1",
+        "position": 17
+      },
+      {
+        "type": "GROUP",
+        "value": "GROUP",
+        "position": 24
+      },
+      {
+        "type": "ID",
+        "value": "col1",
+        "position": 30
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 34
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 35
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "timestamp": "2026-12-06T16:07:23+05:00",
+    "source": "gemini_batch_invalid",
+    "prompt": "Unclosed parenthesis in condition",
+    "sql": "SELECT col1 FROM table1 WHERE (col1 = 5;",
+    "status": "Rejected",
+    "reason": "Expected ')', got ';' (';') at position 39",
+    "token_count": 11,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "ID",
+        "value": "col1",
+        "position": 7
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 12
+      },
+      {
+        "type": "ID",
+        "value": "table1",
+        "position": 17
+      },
+      {
+        "type": "WHERE",
+        "value": "WHERE",
+        "position": 24
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 30
+      },
+      {
+        "type": "ID",
+        "value": "col1",
+        "position": 31
+      },
+      {
+        "type": "OP",
+        "value": "=",
+        "position": 36
+      },
+      {
+        "type": "NUMBER",
+        "value": "5",
+        "position": 38
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 39
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 40
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "timestamp": "2026-12-06T16:07:23+05:00",
+    "source": "gemini_batch_invalid",
+    "prompt": "Using table.column dot notation",
+    "sql": "SELECT table1.col1 FROM table1;",
+    "status": "Rejected",
+    "reason": "Unexpected character '.' at position 13",
+    "token_count": 0,
+    "tokens": []
+  },
+  {
+    "id": 15,
+    "timestamp": "2026-12-06T16:07:23+05:00",
+    "source": "gemini_batch_invalid",
+    "prompt": "Using unsupported arithmetic operator",
+    "sql": "SELECT col1 + 5 FROM table1;",
+    "status": "Rejected",
+    "reason": "Unexpected character '+' at position 12",
+    "token_count": 0,
+    "tokens": []
+  },
+  {
+    "id": 16,
+    "timestamp": "2026-12-06T16:07:23+05:00",
+    "source": "gemini_batch_invalid",
+    "prompt": "Using unsupported LIKE operator",
+    "sql": "SELECT col1 FROM table1 WHERE col1 LIKE 'abc%';",
+    "status": "Rejected",
+    "reason": "Expected a comparison operator (=, >, <, >=, <=, !=, <>), got 'ID' ('LIKE') at position 35",
+    "token_count": 10,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "ID",
+        "value": "col1",
+        "position": 7
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 12
+      },
+      {
+        "type": "ID",
+        "value": "table1",
+        "position": 17
+      },
+      {
+        "type": "WHERE",
+        "value": "WHERE",
+        "position": 24
+      },
+      {
+        "type": "ID",
+        "value": "col1",
+        "position": 30
+      },
+      {
+        "type": "ID",
+        "value": "LIKE",
+        "position": 35
+      },
+      {
+        "type": "STRING",
+        "value": "'abc%'",
+        "position": 40
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 46
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 47
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "timestamp": "2026-12-06T16:08:29+05:00",
+    "source": "manual",
+    "prompt": "Manual CLI input",
+    "sql": "SELECT * FROM students;",
+    "status": "Accepted",
+    "reason": "Valid SQL syntax.",
+    "token_count": 6,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "*",
+        "value": "*",
+        "position": 7
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 9
+      },
+      {
+        "type": "ID",
+        "value": "students",
+        "position": 14
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 22
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 23
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "timestamp": "2026-12-06T16:12:07+05:00",
+    "source": "gemini_nl_strict",
+    "prompt": "write a query to show all the avg marks of section A",
+    "sql": "SELECT AVG(marks) FROM students WHERE section = 'A';",
+    "status": "Accepted",
+    "reason": "Valid SQL syntax.",
+    "token_count": 13,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "AVG",
+        "value": "AVG",
+        "position": 7
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 10
+      },
+      {
+        "type": "ID",
+        "value": "marks",
+        "position": 11
+      },
+      {
+        "type": ")",
+        "value": ")",
+        "position": 16
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 18
+      },
+      {
+        "type": "ID",
+        "value": "students",
+        "position": 23
+      },
+      {
+        "type": "WHERE",
+        "value": "WHERE",
+        "position": 32
+      },
+      {
+        "type": "ID",
+        "value": "section",
+        "position": 38
+      },
+      {
+        "type": "OP",
+        "value": "=",
+        "position": 46
+      },
+      {
+        "type": "STRING",
+        "value": "'A'",
+        "position": 48
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 51
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 52
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "timestamp": "2026-12-06T16:15:23+05:00",
+    "source": "cli_arg",
+    "prompt": "CLI --sql argument",
+    "sql": "SELECT dept, COUNT(*) AS total FROM students WHERE cgpa >= 3.0 GROUP BY dept HAVING COUNT(*) > 5 ORDER BY total DESC;",
+    "status": "Accepted",
+    "reason": "Valid SQL syntax.",
+    "token_count": 31,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "ID",
+        "value": "dept",
+        "position": 7
+      },
+      {
+        "type": ",",
+        "value": ",",
+        "position": 11
+      },
+      {
+        "type": "COUNT",
+        "value": "COUNT",
+        "position": 13
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 18
+      },
+      {
+        "type": "*",
+        "value": "*",
+        "position": 19
+      },
+      {
+        "type": ")",
+        "value": ")",
+        "position": 20
+      },
+      {
+        "type": "AS",
+        "value": "AS",
+        "position": 22
+      },
+      {
+        "type": "ID",
+        "value": "total",
+        "position": 25
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 31
+      },
+      {
+        "type": "ID",
+        "value": "students",
+        "position": 36
+      },
+      {
+        "type": "WHERE",
+        "value": "WHERE",
+        "position": 45
+      },
+      {
+        "type": "ID",
+        "value": "cgpa",
+        "position": 51
+      },
+      {
+        "type": "OP",
+        "value": ">=",
+        "position": 56
+      },
+      {
+        "type": "NUMBER",
+        "value": "3.0",
+        "position": 59
+      },
+      {
+        "type": "GROUP",
+        "value": "GROUP",
+        "position": 63
+      },
+      {
+        "type": "BY",
+        "value": "BY",
+        "position": 69
+      },
+      {
+        "type": "ID",
+        "value": "dept",
+        "position": 72
+      },
+      {
+        "type": "HAVING",
+        "value": "HAVING",
+        "position": 77
+      },
+      {
+        "type": "COUNT",
+        "value": "COUNT",
+        "position": 84
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 89
+      },
+      {
+        "type": "*",
+        "value": "*",
+        "position": 90
+      },
+      {
+        "type": ")",
+        "value": ")",
+        "position": 91
+      },
+      {
+        "type": "OP",
+        "value": ">",
+        "position": 93
+      },
+      {
+        "type": "NUMBER",
+        "value": "5",
+        "position": 95
+      },
+      {
+        "type": "ORDER",
+        "value": "ORDER",
+        "position": 97
+      },
+      {
+        "type": "BY",
+        "value": "BY",
+        "position": 103
+      },
+      {
+        "type": "ID",
+        "value": "total",
+        "position": 106
+      },
+      {
+        "type": "DESC",
+        "value": "DESC",
+        "position": 112
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 116
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 117
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "timestamp": "2026-12-06T16:15:23+05:00",
+    "source": "cli_arg",
+    "prompt": "CLI --sql argument",
+    "sql": "SELECT name FROM students WHERE COUNT(*) > 2;",
+    "status": "Rejected",
+    "reason": "Expected a value (NUMBER, STRING, TRUE, or FALSE), got 'COUNT' ('COUNT') at position 32",
+    "token_count": 13,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "ID",
+        "value": "name",
+        "position": 7
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 12
+      },
+      {
+        "type": "ID",
+        "value": "students",
+        "position": 17
+      },
+      {
+        "type": "WHERE",
+        "value": "WHERE",
+        "position": 26
+      },
+      {
+        "type": "COUNT",
+        "value": "COUNT",
+        "position": 32
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 37
+      },
+      {
+        "type": "*",
+        "value": "*",
+        "position": 38
+      },
+      {
+        "type": ")",
+        "value": ")",
+        "position": 39
+      },
+      {
+        "type": "OP",
+        "value": ">",
+        "position": 41
+      },
+      {
+        "type": "NUMBER",
+        "value": "2",
+        "position": 43
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 44
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 45
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "timestamp": "2026-12-06T16:15:23+05:00",
+    "source": "cli_arg",
+    "prompt": "CLI --sql argument",
+    "sql": "SELECT * FROM students WHERE name = 'Ali;",
+    "status": "Rejected",
+    "reason": "Unterminated string literal starting at position 36",
+    "token_count": 0,
+    "tokens": []
+  },
+  {
+    "id": 22,
+    "timestamp": "2026-12-06T16:42:23+05:00",
+    "source": "cli_arg",
+    "prompt": "CLI --sql argument",
+    "sql": "SELECT dept, COUNT(*) AS total FROM students WHERE cgpa >= 3.0 GROUP BY dept HAVING COUNT(*) > 5 ORDER BY total DESC;",
+    "status": "Accepted",
+    "reason": "Valid SQL syntax.",
+    "token_count": 31,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "ID",
+        "value": "dept",
+        "position": 7
+      },
+      {
+        "type": ",",
+        "value": ",",
+        "position": 11
+      },
+      {
+        "type": "COUNT",
+        "value": "COUNT",
+        "position": 13
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 18
+      },
+      {
+        "type": "*",
+        "value": "*",
+        "position": 19
+      },
+      {
+        "type": ")",
+        "value": ")",
+        "position": 20
+      },
+      {
+        "type": "AS",
+        "value": "AS",
+        "position": 22
+      },
+      {
+        "type": "ID",
+        "value": "total",
+        "position": 25
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 31
+      },
+      {
+        "type": "ID",
+        "value": "students",
+        "position": 36
+      },
+      {
+        "type": "WHERE",
+        "value": "WHERE",
+        "position": 45
+      },
+      {
+        "type": "ID",
+        "value": "cgpa",
+        "position": 51
+      },
+      {
+        "type": "OP",
+        "value": ">=",
+        "position": 56
+      },
+      {
+        "type": "NUMBER",
+        "value": "3.0",
+        "position": 59
+      },
+      {
+        "type": "GROUP",
+        "value": "GROUP",
+        "position": 63
+      },
+      {
+        "type": "BY",
+        "value": "BY",
+        "position": 69
+      },
+      {
+        "type": "ID",
+        "value": "dept",
+        "position": 72
+      },
+      {
+        "type": "HAVING",
+        "value": "HAVING",
+        "position": 77
+      },
+      {
+        "type": "COUNT",
+        "value": "COUNT",
+        "position": 84
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 89
+      },
+      {
+        "type": "*",
+        "value": "*",
+        "position": 90
+      },
+      {
+        "type": ")",
+        "value": ")",
+        "position": 91
+      },
+      {
+        "type": "OP",
+        "value": ">",
+        "position": 93
+      },
+      {
+        "type": "NUMBER",
+        "value": "5",
+        "position": 95
+      },
+      {
+        "type": "ORDER",
+        "value": "ORDER",
+        "position": 97
+      },
+      {
+        "type": "BY",
+        "value": "BY",
+        "position": 103
+      },
+      {
+        "type": "ID",
+        "value": "total",
+        "position": 106
+      },
+      {
+        "type": "DESC",
+        "value": "DESC",
+        "position": 112
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 116
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 117
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "timestamp": "2026-12-06T16:43:51+05:00",
+    "source": "cli_arg",
+    "prompt": "CLI --sql argument",
+    "sql": "SELECT name FROM students WHERE COUNT(*) > 2;",
+    "status": "Rejected",
+    "reason": "Expected a value (NUMBER, STRING, TRUE, or FALSE), got 'COUNT' ('COUNT') at position 32",
+    "token_count": 13,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "ID",
+        "value": "name",
+        "position": 7
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 12
+      },
+      {
+        "type": "ID",
+        "value": "students",
+        "position": 17
+      },
+      {
+        "type": "WHERE",
+        "value": "WHERE",
+        "position": 26
+      },
+      {
+        "type": "COUNT",
+        "value": "COUNT",
+        "position": 32
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 37
+      },
+      {
+        "type": "*",
+        "value": "*",
+        "position": 38
+      },
+      {
+        "type": ")",
+        "value": ")",
+        "position": 39
+      },
+      {
+        "type": "OP",
+        "value": ">",
+        "position": 41
+      },
+      {
+        "type": "NUMBER",
+        "value": "2",
+        "position": 43
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 44
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 45
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "timestamp": "2026-12-06T16:44:51+05:00",
+    "source": "cli_arg",
+    "prompt": "CLI --sql argument",
+    "sql": "SELECT * FROM students WHERE name = 'Ali;",
+    "status": "Rejected",
+    "reason": "Unterminated string literal starting at position 36",
+    "token_count": 0,
+    "tokens": []
+  },
+  {
+    "id": 25,
+    "timestamp": "2026-12-06T16:45:47+05:00",
+    "source": "gemini_nl_strict",
+    "prompt": "write a query to get me the count of all students in batch 24",
+    "sql": "SELECT COUNT(*) FROM students WHERE batch = 24;",
+    "status": "Accepted",
+    "reason": "Valid SQL syntax.",
+    "token_count": 13,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "COUNT",
+        "value": "COUNT",
+        "position": 7
+      },
+      {
+        "type": "(",
+        "value": "(",
+        "position": 12
+      },
+      {
+        "type": "*",
+        "value": "*",
+        "position": 13
+      },
+      {
+        "type": ")",
+        "value": ")",
+        "position": 14
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 16
+      },
+      {
+        "type": "ID",
+        "value": "students",
+        "position": 21
+      },
+      {
+        "type": "WHERE",
+        "value": "WHERE",
+        "position": 30
+      },
+      {
+        "type": "ID",
+        "value": "batch",
+        "position": 36
+      },
+      {
+        "type": "OP",
+        "value": "=",
+        "position": 42
+      },
+      {
+        "type": "NUMBER",
+        "value": "24",
+        "position": 44
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 46
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 47
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "timestamp": "2026-12-06T16:47:15+05:00",
+    "source": "manual",
+    "prompt": "Manual CLI input",
+    "sql": "SELECT * FROM shop WHERE discount = 30;",
+    "status": "Accepted",
+    "reason": "Valid SQL syntax.",
+    "token_count": 10,
+    "tokens": [
+      {
+        "type": "SELECT",
+        "value": "SELECT",
+        "position": 0
+      },
+      {
+        "type": "*",
+        "value": "*",
+        "position": 7
+      },
+      {
+        "type": "FROM",
+        "value": "FROM",
+        "position": 9
+      },
+      {
+        "type": "ID",
+        "value": "shop",
+        "position": 14
+      },
+      {
+        "type": "WHERE",
+        "value": "WHERE",
+        "position": 19
+      },
+      {
+        "type": "ID",
+        "value": "discount",
+        "position": 25
+      },
+      {
+        "type": "OP",
+        "value": "=",
+        "position": 34
+      },
+      {
+        "type": "NUMBER",
+        "value": "30",
+        "position": 36
+      },
+      {
+        "type": ";",
+        "value": ";",
+        "position": 38
+      },
+      {
+        "type": "EOF",
+        "value": "",
+        "position": 39
+      }
+    ]
   }
 ]
