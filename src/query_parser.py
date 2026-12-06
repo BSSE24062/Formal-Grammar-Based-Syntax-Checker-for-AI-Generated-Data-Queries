@@ -6,8 +6,7 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
-# commented out for now because we dont have the tokenizer file yet
-# from src.tokenizer import tokenize
+from src.tokenizer import tokenize
 
 from src.clause_parser import ClauseParserMixin
 from src.condition_parser import ConditionParserMixin
@@ -68,9 +67,8 @@ if __name__ == "__main__":
 
     for sql in sample_queries:
         try:
-            # uncomment these two lines once tokenizer is ready
-            # tokens = tokenize(sql)
-            # is_valid, message = parse_tokens(tokens)
+            tokens = tokenize(sql)
+            is_valid, message = parse_tokens(tokens)
             is_valid, message = False, "Waiting for tokenizer.py (run python test_parser.py to test now)."
         except QuerySyntaxError as exc:
             # if there is a syntax error catch it and grab the message
